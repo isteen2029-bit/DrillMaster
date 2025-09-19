@@ -1,2 +1,2 @@
 # DrillMaster
-DrillMaster
+Dynamic Drill is an innovative sports training app designed to generate customized drills for a wide range of sports. Whether you’re an athlete, coach, or fitness enthusiast, Dynamic Drill offers tailored workout routines that focus on skill development, conditioning, and performance improvement. With a user-friendly interface and diverse drill options, the app helps users efficiently enhance their abilities through targeted practice sessions. Dynamic Drill is the ultimate tool to elevate your game, offering precision training and clear progression paths for athletes of all levels.
