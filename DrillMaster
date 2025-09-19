@@ -1,0 +1,255 @@
+import React, { useState, useMemo } from 'react';
+import { Plus, Filter, TrendingUp } from 'lucide-react';
+import Header from './components/Header';
+import SportCard from './components/SportCard';
+import DrillCard from './components/DrillCard';
+import DrillModal from './components/DrillModal';
+import Dashboard from './components/Dashboard';
+import CreateDrillForm from './components/CreateDrillForm';
+import { sports, drills as initialDrills, recentDrills } from './data/mockData';
+import { Drill, Sport } from './types';
+
+function App() {
+  const [selectedSport, setSelectedSport] = useState<Sport | null>(null);
+  const [selectedDrill, setSelectedDrill] = useState<Drill | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [drills, setDrills] = useState<Drill[]>(initialDrills);
+  const [currentView, setCurrentView] = useState<'dashboard' | 'sports' | 'drills'>('dashboard');
+
+  // Filter drills based on selected sport and search query
+  const filteredDrills = useMemo(() => {
+    let filtered = drills;
+    
+    if (selectedSport) {
+      filtered = filtered.filter(drill => drill.sport === selectedSport.id);
+    }
+    
+    if (searchQuery) {
+      filtered = filtered.filter(drill =>
+        drill.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        drill.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        drill.sport.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    
+    return filtered;
+  }, [drills, selectedSport, searchQuery]);
+
+  const handleSportSelect = (sport: Sport) => {
+    setSelectedSport(sport);
+    setCurrentView('drills');
+  };
+
+  const handleDrillView = (drill: Drill) => {
+    setSelectedDrill(drill);
+    setIsModalOpen(true);
+  };
+
+  const handleDrillFavorite = (drillId: string) => {
+    setDrills(prev => prev.map(drill =>
+      drill.id === drillId ? { ...drill, isFavorite: !drill.isFavorite } : drill
+    ));
+  };
+
+  const handleCreateDrill = (newDrill: Omit<Drill, 'id'>) => {
+    const drill: Drill = {
+      ...newDrill,
+      id: Date.now().toString(),
+      isFavorite: false
+    };
+    setDrills(prev => [...prev, drill]);
+  };
+
+  const handleBackToSports = () => {
+    setSelectedSport(null);
+    setCurrentView('sports');
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header onSearch={setSearchQuery} />
+      
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Navigation Tabs */}
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex space-x-1 bg-white rounded-lg p-1 shadow-sm border border-gray-200">
+            {[
+              { key: 'dashboard', label: 'Dashboard' },
+              { key: 'sports', label: 'Sports' },
+              { key: 'drills', label: 'All Drills' }
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setCurrentView(tab.key as any)}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  currentView === tab.key
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setIsCreateFormOpen(true)}
+              className="flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-2 rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+            >
+              <Plus className="h-5 w-5" />
+              <span>Create Drill</span>
+            </button>
+            <button className="flex items-center space-x-2 text-gray-600 hover:text-blue-600 px-4 py-2 rounded-lg hover:bg-blue-50 transition-colors">
+              <Filter className="h-5 w-5" />
+              <span>Filter</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Dashboard View */}
+        {currentView === 'dashboard' && (
+          <div>
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome back!</h1>
+              <p className="text-gray-600">Track your progress and continue your training journey.</p>
+            </div>
+            
+            <Dashboard />
+
+            {/* Recent Drills */}
+            <div className="mb-8">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Continue Training</h2>
+                <button
+                  onClick={() => setCurrentView('drills')}
+                  className="flex items-center text-blue-600 hover:text-blue-800 font-medium"
+                >
+                  View All
+                  <TrendingUp className="h-4 w-4 ml-1" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {recentDrills.map((drill) => (
+                  <DrillCard
+                    key={drill.id}
+                    drill={drill}
+                    onFavorite={handleDrillFavorite}
+                    onView={handleDrillView}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Popular Sports */}
+            <div>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Popular Sports</h2>
+                <button
+                  onClick={() => setCurrentView('sports')}
+                  className="flex items-center text-blue-600 hover:text-blue-800 font-medium"
+                >
+                  View All Sports
+                  <TrendingUp className="h-4 w-4 ml-1" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {sports.slice(0, 6).map((sport) => (
+                  <SportCard key={sport.id} sport={sport} onClick={handleSportSelect} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Sports View */}
+        {currentView === 'sports' && (
+          <div>
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">Choose Your Sport</h1>
+              <p className="text-gray-600">Select a sport to explore drills and training exercises.</p>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {sports.map((sport) => (
+                <SportCard key={sport.id} sport={sport} onClick={handleSportSelect} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Drills View */}
+        {currentView === 'drills' && (
+          <div>
+            <div className="mb-8">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                    {selectedSport ? `${selectedSport.name} Drills` : 'All Drills'}
+                  </h1>
+                  <p className="text-gray-600">
+                    {selectedSport 
+                      ? `Master your ${selectedSport.name.toLowerCase()} skills with these targeted drills.`
+                      : 'Explore training drills across all sports.'
+                    }
+                  </p>
+                </div>
+                {selectedSport && (
+                  <button
+                    onClick={handleBackToSports}
+                    className="text-blue-600 hover:text-blue-800 font-medium"
+                  >
+                    ← Back to Sports
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {filteredDrills.length === 0 ? (
+              <div className="text-center py-12">
+                <div className="text-gray-400 mb-4">
+                  <TrendingUp className="h-16 w-16 mx-auto" />
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No drills found</h3>
+                <p className="text-gray-600">
+                  {searchQuery ? 'Try adjusting your search terms.' : 'Be the first to create a drill!'}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredDrills.map((drill) => (
+                  <DrillCard
+                    key={drill.id}
+                    drill={drill}
+                    onFavorite={handleDrillFavorite}
+                    onView={handleDrillView}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* Modals */}
+      <DrillModal
+        drill={selectedDrill}
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedDrill(null);
+        }}
+      />
+      
+      <CreateDrillForm
+        isOpen={isCreateFormOpen}
+        onClose={() => setIsCreateFormOpen(false)}
+        onSubmit={handleCreateDrill}
+      />
+    </div>
+  );
+}
+
+export default App;
